@@ -1,0 +1,1010 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkwell — a reader's ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;1,300;1,500&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Courier+Prime:wght@400;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --paper:#F6F1E4;
+    --paper-2:#FCFAF3;
+    --linen:#E4DBC3;
+    --ink:#332E27;
+    --sepia:#8A7C63;
+    --rose:#A9695E;
+    --gold:#A07C2E;
+    --gold-bright:#C9A24E;
+    --sage:#6E7F5C;
+    --sage-deep:#4C5A40;
+
+    --display:"Cormorant Garamond", Georgia, serif;
+    --body:"EB Garamond", Georgia, serif;
+    --label:"Courier Prime", "Courier New", monospace;
+    --hand:"Caveat", cursive;
+
+    --rule:1px solid rgba(160,124,46,.28);
+    --pad:clamp(16px, 4vw, 28px);
+  }
+
+  *{box-sizing:border-box}
+
+  html,body{margin:0;padding:0}
+
+  body{
+    background:
+      radial-gradient(120% 80% at 50% -10%, #FBF7EA 0%, transparent 60%),
+      radial-gradient(90% 60% at 50% 110%, #EDE4CC 0%, transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:18px;
+    line-height:1.55;
+    min-height:100vh;
+    padding:var(--pad) var(--pad) 64px;
+  }
+
+  /* faint paper grain over everything */
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:2; opacity:.035;
+    mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap{max-width:940px; margin:0 auto; position:relative; z-index:1}
+
+  /* ── Header ─────────────────────────────── */
+  header{text-align:center; padding:18px 0 26px}
+  .mark{
+    font-family:var(--display);
+    font-weight:500; font-style:italic;
+    font-size:clamp(46px, 9vw, 76px);
+    line-height:.95; letter-spacing:.01em;
+    margin:0;
+    color:var(--ink);
+  }
+  .mark span{color:var(--sage-deep)}
+  .tagline{
+    font-family:var(--label); font-size:11px; letter-spacing:.34em;
+    text-transform:uppercase; color:var(--sepia); margin:12px 0 0;
+  }
+  .flourish{
+    margin:16px auto 0; width:min(320px, 70%); height:14px;
+    display:flex; align-items:center; gap:10px; color:var(--gold);
+  }
+  .flourish i{flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(160,124,46,.55),transparent)}
+  .flourish b{font-size:12px; font-weight:400}
+
+  /* ── Panels ─────────────────────────────── */
+  .panel{
+    background:linear-gradient(180deg, var(--paper-2), #F5EEDC);
+    border:var(--rule);
+    border-radius:3px;
+    padding:22px;
+    box-shadow:0 10px 26px rgba(120,98,58,.12), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+
+  .eyebrow{
+    font-family:var(--label); font-size:10px; letter-spacing:.28em;
+    text-transform:uppercase; color:var(--sepia); margin:0 0 14px;
+  }
+
+  /* ── Desk (today) ───────────────────────── */
+  .desk{display:grid; grid-template-columns:1.35fr 1fr; gap:18px; margin-bottom:22px}
+  .today h2{
+    font-family:var(--display); font-weight:300; font-size:34px;
+    margin:0 0 4px; letter-spacing:.01em; color:var(--ink);
+  }
+  .today h2 em{font-style:italic; color:var(--sage-deep); font-weight:500}
+  .goal-line{font-size:15px; color:var(--sepia); margin:0 0 16px}
+  .goal-line button{
+    background:none; border:none; border-bottom:1px dotted var(--gold);
+    color:var(--gold); font-family:var(--body); font-size:15px;
+    cursor:pointer; padding:0 1px;
+  }
+
+  .meter{
+    height:12px; border:1px solid rgba(160,124,46,.3); border-radius:2px;
+    background:
+      repeating-linear-gradient(90deg, rgba(51,46,39,.05) 0 1px, transparent 1px 4px),
+      rgba(51,46,39,.06);
+    overflow:hidden;
+  }
+  .meter i{
+    display:block; height:100%; width:0;
+    background:linear-gradient(180deg,#D8B15E,#A07C2E 55%,#7A5E20);
+    box-shadow:0 0 10px rgba(160,124,46,.35);
+    transition:width .7s cubic-bezier(.2,.7,.2,1);
+  }
+
+  .year-goal-line{font-size:15px; color:var(--sepia); margin:0 0 8px}
+  .year-goal-line b{
+    color:var(--ink); font-family:var(--display); font-weight:500; font-size:20px;
+  }
+  #editYearGoal{
+    background:none; border:none; border-bottom:1px dotted var(--gold);
+    color:var(--gold); font-family:var(--body); font-size:13px;
+    cursor:pointer; padding:0 1px; margin-left:6px;
+  }
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:16px}
+  .stat{padding:6px 10px; text-align:center; border-left:1px solid rgba(160,124,46,.2)}
+  .stat:first-child{border-left:none}
+  .stat b{
+    display:block; font-family:var(--display); font-weight:500;
+    font-size:40px; line-height:1.1; color:var(--ink);
+  }
+  .stat span{
+    display:block; font-family:var(--label); font-size:9px;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--sepia);
+  }
+
+  /* ── Buttons & fields ───────────────────── */
+  button, input, textarea, select{font-family:inherit; font-size:inherit; color:inherit}
+
+  .btn{
+    font-family:var(--label); font-size:11px; letter-spacing:.18em;
+    text-transform:uppercase;
+    background:rgba(160,124,46,.08);
+    border:1px solid rgba(160,124,46,.45);
+    color:var(--gold);
+    padding:9px 16px; border-radius:2px; cursor:pointer;
+    transition:background .25s, color .25s, border-color .25s;
+  }
+  .btn:hover{background:var(--gold); color:var(--paper-2); border-color:var(--gold)}
+  .btn.quiet{border-color:rgba(138,124,99,.4); color:var(--sepia); background:none}
+  .btn.quiet:hover{background:rgba(138,124,99,.12); color:var(--ink)}
+
+  input[type="text"], input[type="number"]{
+    width:100%;
+    background:rgba(51,46,39,.035);
+    border:none; border-bottom:1px solid rgba(138,124,99,.4);
+    color:var(--ink);
+    padding:9px 4px; border-radius:0;
+  }
+  input:focus{outline:none; border-color:var(--gold)}
+  input::placeholder{color:rgba(138,124,99,.65); font-style:italic}
+
+  /* ── Parchment note sheet ────────────────── */
+  .parchment-wrap{
+    position:relative;
+    border-radius:2px 7px 3px 8px / 6px 2px 8px 3px;
+    background:
+      radial-gradient(120% 90% at 12% 8%, rgba(160,124,46,.10), transparent 55%),
+      radial-gradient(90% 70% at 88% 92%, rgba(90,70,30,.12), transparent 55%),
+      radial-gradient(60% 50% at 70% 20%, rgba(90,70,30,.07), transparent 60%),
+      linear-gradient(165deg, #EFE4C4, #E7D8AF 55%, #EFE4C4);
+    box-shadow:
+      0 10px 20px rgba(90,70,30,.18),
+      inset 0 0 0 1px rgba(122,94,32,.28),
+      inset 0 0 26px rgba(122,94,32,.14);
+    transform:rotate(-.35deg);
+  }
+  .parchment-wrap::before{
+    content:"";
+    position:absolute; inset:0; pointer-events:none; z-index:1;
+    border-radius:inherit; opacity:.5; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+  .parchment-wrap::after{
+    content:"";
+    position:absolute; right:12px; bottom:8px; width:38px; height:38px;
+    pointer-events:none; z-index:1; opacity:.4;
+    background-repeat:no-repeat; background-size:contain;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%235A4826' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M50 5C39 15 22 33 11 55'/%3E%3Cpath d='M46 9c-9 5-19 15-27 25' stroke-width='1.2'/%3E%3Cpath d='M41 13c-8 5-17 14-24 23' stroke-width='1'/%3E%3Cpath d='M36 17c-6 5-14 13-19 20' stroke-width='.8'/%3E%3C/g%3E%3Ccircle cx='11' cy='55' r='2' fill='%235A4826'/%3E%3Ccircle cx='9' cy='60' r='1' fill='%235A4826' opacity='.6'/%3E%3C/svg%3E");
+  }
+  textarea{
+    position:relative; z-index:2;
+    display:block; width:100%;
+    background:transparent;
+    border:none; border-radius:inherit;
+    padding:16px 18px; resize:vertical; min-height:130px;
+    font-family:var(--hand); font-weight:500;
+    font-size:24px; line-height:1.35;
+    color:#3C2E14;
+    caret-color:var(--rose);
+  }
+  textarea:focus{outline:none}
+  textarea::placeholder{color:rgba(90,70,30,.55); font-family:var(--hand); font-size:23px; font-weight:500}
+  :focus-visible{outline:2px solid var(--gold); outline-offset:2px}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+
+  .field{margin-bottom:14px}
+  .field label{
+    display:block; font-family:var(--label); font-size:10px;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--sepia); margin-bottom:2px;
+  }
+
+  /* ── Accession form ─────────────────────── */
+  .accession{margin-bottom:22px}
+  .accession-head{display:flex; justify-content:space-between; align-items:center; gap:14px}
+  .accession-head p{margin:0; font-style:italic; color:var(--sepia); font-size:16px}
+  #newBookForm{
+    display:none; margin-top:20px; padding-top:18px;
+    border-top:1px dashed rgba(160,124,46,.3);
+  }
+  #newBookForm.open{display:block; animation:unfold .45s ease}
+  .row{display:grid; grid-template-columns:1fr 1fr 130px; gap:16px; margin-bottom:16px}
+  @keyframes unfold{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none}}
+
+  /* ── Shelf ──────────────────────────────── */
+  .shelf-head{
+    display:flex; justify-content:space-between; align-items:baseline;
+    gap:12px; margin:34px 0 14px; flex-wrap:wrap;
+  }
+  .shelf-head h3{
+    font-family:var(--display); font-weight:300; font-size:30px; margin:0; color:var(--ink);
+  }
+  .shelf-controls{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  #shelfSearch{
+    background:rgba(51,46,39,.035);
+    border:1px solid rgba(138,124,99,.35);
+    color:var(--ink);
+    padding:7px 10px; border-radius:2px;
+    font-family:var(--body); font-size:14px; width:190px;
+  }
+  #shelfSearch::placeholder{color:rgba(138,124,99,.6); font-style:italic}
+  #shelfSearch:focus{outline:none; border-color:var(--gold)}
+  #shelfSort{
+    background:rgba(51,46,39,.035);
+    border:1px solid rgba(138,124,99,.35);
+    color:var(--sepia);
+    padding:7px 10px; border-radius:2px; cursor:pointer;
+    font-family:var(--label); font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+  }
+  #shelfSort:focus{outline:none; border-color:var(--gold)}
+  .filters{display:flex; gap:4px}
+  .filters button{
+    background:none; border:none; cursor:pointer; padding:5px 10px;
+    font-family:var(--label); font-size:10px; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--sepia); border-bottom:1px solid transparent;
+  }
+  .filters button[aria-pressed="true"]{color:var(--gold); border-bottom-color:var(--gold)}
+
+  .card{
+    position:relative;
+    display:grid; grid-template-columns:22px 1fr; gap:20px;
+    background:linear-gradient(180deg, var(--paper-2), #F4EDDA);
+    border:var(--rule); border-radius:3px;
+    padding:20px 22px 18px;
+    margin-bottom:16px;
+    box-shadow:0 10px 22px rgba(120,98,58,.14);
+    animation:rise .5s ease backwards;
+  }
+  @keyframes rise{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+
+  /* SIGNATURE: the gilded fore-edge — a book spine that fills with gold */
+  .spine{
+    position:relative; border-radius:2px; overflow:hidden;
+    background:linear-gradient(90deg,#8B5850,#A9695E 40%,#8B5850);
+    box-shadow:inset -3px 0 6px rgba(0,0,0,.18), inset 2px 0 0 rgba(255,255,255,.18);
+  }
+  .spine i{
+    position:absolute; left:0; right:0; bottom:0; height:0;
+    background:
+      repeating-linear-gradient(180deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px),
+      linear-gradient(90deg,#8F6E2A,#E4C877 45%,#A8842F);
+    transition:height 1s cubic-bezier(.2,.7,.2,1);
+  }
+  .spine::after{
+    content:""; position:absolute; left:3px; right:3px; top:8px; height:1px;
+    background:rgba(255,255,255,.35);
+  }
+
+  .card h4{
+    font-family:var(--display); font-weight:500; font-size:27px;
+    margin:0; line-height:1.15; color:var(--ink);
+  }
+  .byline{font-style:italic; color:var(--sepia); margin:1px 0 12px; font-size:16px}
+  .card .meter{margin-bottom:8px}
+  .count{
+    font-family:var(--label); font-size:11px; letter-spacing:.08em;
+    color:var(--sepia); display:flex; justify-content:space-between; gap:10px;
+  }
+  .count b{color:var(--ink); font-weight:400}
+  .pace{margin:6px 0 0; font-size:13px; font-style:italic; color:var(--sepia)}
+
+  .log{display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap}
+  .log input{width:84px; text-align:center; font-family:var(--label)}
+  .log .hint{font-family:var(--label); font-size:10px; color:var(--sepia); letter-spacing:.1em}
+  .logged-flag{
+    font-family:var(--label); font-size:9px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--sage-deep); background:rgba(110,127,92,.12);
+    border:1px solid rgba(110,127,92,.35); padding:4px 8px; border-radius:2px;
+  }
+  .card-tools{margin-left:auto; display:flex; gap:6px}
+  .icon{
+    background:none; border:none; color:var(--sepia); cursor:pointer;
+    font-family:var(--label); font-size:10px; letter-spacing:.18em; text-transform:uppercase;
+    padding:6px 4px; border-bottom:1px solid transparent;
+  }
+  .icon:hover{color:var(--gold); border-bottom-color:var(--gold)}
+
+  .edit-panel{display:none; margin-top:18px; padding-top:16px; border-top:1px dashed rgba(160,124,46,.3)}
+  .edit-panel.open{display:block; animation:unfold .4s ease}
+  .edit-actions{display:flex; gap:10px}
+
+  .notes{display:none; margin-top:18px; padding-top:16px; border-top:1px dashed rgba(160,124,46,.3)}
+  .notes.open{display:block; animation:unfold .4s ease}
+  .notes-grid{display:grid; grid-template-columns:1fr 210px; gap:20px}
+
+  .verdict{display:flex; gap:8px; margin:4px 0 18px}
+  .verdict button{
+    background:none; border:none; cursor:pointer; padding:0;
+    line-height:1; color:rgba(138,124,99,.38);
+    transition:color .2s, transform .2s;
+  }
+  .verdict button svg{display:block; width:22px; height:22px; fill:currentColor}
+  .verdict button.on{color:var(--gold)}
+  .verdict button:hover{transform:translateY(-2px) rotate(-4deg)}
+  .rate-readout{
+    margin:0; font-family:var(--label); font-size:10px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--sepia);
+  }
+
+  .ledger{list-style:none; margin:6px 0 0; padding:0; max-height:190px; overflow:auto}
+  .ledger li{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    font-family:var(--label); font-size:11px; color:var(--sepia);
+    padding:5px 0; border-bottom:1px dotted rgba(138,124,99,.3);
+  }
+  .ledger li b{color:var(--ink); font-weight:400}
+  .ledger .del{background:none;border:none;color:rgba(138,124,99,.55);cursor:pointer;font-size:13px;padding:0 2px}
+  .ledger .del:hover{color:var(--rose)}
+  .ledger-empty{font-family:var(--body); font-style:italic; font-size:14px; color:var(--sepia)}
+
+  /* finished state */
+  .card.done{border-color:rgba(78,90,64,.4)}
+  .card.done .spine{background:linear-gradient(90deg,#5C6C4C,#6E7F5C 40%,#5C6C4C)}
+  .seal{
+    position:absolute; top:-9px; right:16px;
+    font-family:var(--label); font-size:9px; letter-spacing:.22em; text-transform:uppercase;
+    background:var(--sage); color:#F6F1E4;
+    padding:3px 10px; border-radius:1px;
+  }
+
+  .empty{
+    text-align:center; padding:52px 20px;
+    border:1px dashed rgba(138,124,99,.4); border-radius:3px;
+  }
+  .empty p{font-family:var(--display); font-size:26px; font-style:italic; margin:0 0 6px; color:var(--ink)}
+  .empty span{font-family:var(--label); font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--sepia)}
+
+  footer{
+    margin-top:46px; padding-top:18px; border-top:var(--rule);
+    display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
+    font-family:var(--label); font-size:10px; letter-spacing:.16em;
+    text-transform:uppercase; color:rgba(138,124,99,.85);
+  }
+  .footer-actions{display:flex; gap:18px; flex-wrap:wrap; align-items:center}
+  footer button{
+    background:none; border:none; color:rgba(138,124,99,.85); cursor:pointer;
+    font:inherit; letter-spacing:inherit; border-bottom:1px solid transparent;
+  }
+  footer button:hover{color:var(--gold); border-bottom-color:var(--gold)}
+  footer button.danger:hover{color:var(--rose); border-bottom-color:var(--rose)}
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%, 18px);
+    background:var(--ink); border:1px solid rgba(160,124,46,.5);
+    color:var(--paper-2); padding:11px 20px; border-radius:2px;
+    font-family:var(--label); font-size:11px; letter-spacing:.12em;
+    opacity:0; pointer-events:none; transition:opacity .3s, transform .3s; z-index:9;
+    box-shadow:0 12px 30px rgba(51,46,39,.3);
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (max-width:760px){
+    body{font-size:17px}
+    .desk{grid-template-columns:1fr}
+    .row{grid-template-columns:1fr}
+    .notes-grid{grid-template-columns:1fr}
+    .card{grid-template-columns:14px 1fr; gap:14px; padding:18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important; transition:none !important}
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1 class="mark">Ink<span>w</span>ell</h1>
+    <p class="tagline">A reader's ledger &amp; commonplace book</p>
+    <div class="flourish"><i></i><b>❧</b><i></i></div>
+  </header>
+
+  <section class="desk">
+    <div class="panel today">
+      <p class="eyebrow">This evening's reading</p>
+      <h2><em id="todayPages">0</em> of <span id="goalPages">30</span> pages</h2>
+      <p class="goal-line" id="goalLine">
+        <span id="goalMsg">Open a book and begin.</span>
+        <button id="editGoal" type="button">Change the daily goal</button>
+      </p>
+      <div class="meter"><i id="todayMeter"></i></div>
+    </div>
+
+    <div class="panel">
+      <p class="eyebrow">The record</p>
+      <p class="year-goal-line">
+        <b id="yearCount">0</b> of <span id="yearGoalNum">24</span> books this year
+        <button id="editYearGoal" type="button">Change</button>
+      </p>
+      <div class="meter"><i id="yearMeter"></i></div>
+      <div class="stats">
+        <div class="stat"><b id="statStreak">0</b><span>Day streak</span></div>
+        <div class="stat"><b id="statWeek">0</b><span>Pages / 7 days</span></div>
+        <div class="stat"><b id="statDone">0</b><span>Volumes read</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel accession">
+    <div class="accession-head">
+      <p>Every volume begins as an entry in the catalogue.</p>
+      <button class="btn" id="toggleForm" type="button">Add a volume</button>
+    </div>
+
+    <div id="newBookForm">
+      <div class="row">
+        <div class="field">
+          <label for="fTitle">Title</label>
+          <input type="text" id="fTitle" placeholder="The Secret History" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="fAuthor">Author</label>
+          <input type="text" id="fAuthor" placeholder="Donna Tartt" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="fPages">Pages</label>
+          <input type="number" id="fPages" min="1" placeholder="559">
+        </div>
+      </div>
+      <button class="btn" id="addBook" type="button">Shelve it</button>
+    </div>
+  </section>
+
+  <div class="shelf-head">
+    <h3>The shelf</h3>
+    <div class="shelf-controls">
+      <input type="text" id="shelfSearch" placeholder="Search title or author…" autocomplete="off">
+      <select id="shelfSort" aria-label="Sort the shelf">
+        <option value="recent">Recently added</option>
+        <option value="title">Title A–Z</option>
+        <option value="author">Author A–Z</option>
+        <option value="progress">Most progress</option>
+      </select>
+      <div class="filters" id="filters">
+        <button data-filter="reading" aria-pressed="true" type="button">Reading</button>
+        <button data-filter="finished" aria-pressed="false" type="button">Finished</button>
+        <button data-filter="all" aria-pressed="false" type="button">All</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shelf"></div>
+
+  <footer>
+    <span id="saveState">Saved to this device</span>
+    <div class="footer-actions">
+      <button id="exportLib" type="button">Export library</button>
+      <button id="importLib" type="button">Import library</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button id="clearAll" class="danger" type="button">Clear the whole library</button>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "inkwell:library";
+  var OLD_KEY = "marginalia:library"; // for readers upgrading from the old name
+  var state = { books: [], goal: 30, yearGoal: 24 };
+  var filter = "reading";
+  var searchQuery = "";
+  var sortBy = "recent";
+  var open = {};           // which cards have notes expanded
+  var editing = {};        // which cards have the edit panel open
+  var saveTimer = null;
+
+  /* ── storage ─────────────────────────── */
+  function load(){
+    return window.storage.get(KEY).then(function(r){
+      if (r && r.value) {
+        var d = JSON.parse(r.value);
+        if (d && Array.isArray(d.books)) state = d;
+      }
+    }).catch(function(){
+      // nothing under the new key yet — check for a library saved under the old name
+      return window.storage.get(OLD_KEY).then(function(r){
+        if (r && r.value) {
+          var d = JSON.parse(r.value);
+          if (d && Array.isArray(d.books)) { state = d; save(); }
+        }
+      }).catch(function(){ /* first visit: nothing stored yet */ });
+    });
+  }
+
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){
+      window.storage.set(KEY, JSON.stringify(state)).catch(function(){
+        toast("Couldn't save just now — your changes are still on screen.");
+      });
+    }, 250);
+  }
+
+  /* ── dates ───────────────────────────── */
+  function key(d){
+    return d.getFullYear() + "-" +
+      String(d.getMonth()+1).padStart(2,"0") + "-" +
+      String(d.getDate()).padStart(2,"0");
+  }
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function pretty(k){
+    var p = k.split("-");
+    return Number(p[2]) + " " + MONTHS[Number(p[1])-1];
+  }
+  function today(){ return key(new Date()); }
+
+  /* ── derived numbers ─────────────────── */
+  function readToday(){
+    var t = today(), n = 0;
+    state.books.forEach(function(b){
+      b.entries.forEach(function(e){ if (e.date === t) n += e.pages; });
+    });
+    return n;
+  }
+  function readWeek(){
+    var days = {}, d = new Date(), i;
+    for (i=0;i<7;i++){ days[key(d)] = 1; d.setDate(d.getDate()-1); }
+    var n = 0;
+    state.books.forEach(function(b){
+      b.entries.forEach(function(e){ if (days[e.date]) n += e.pages; });
+    });
+    return n;
+  }
+  function streak(){
+    var days = {};
+    state.books.forEach(function(b){
+      b.entries.forEach(function(e){ if (e.pages > 0) days[e.date] = 1; });
+    });
+    var d = new Date();
+    if (!days[key(d)]) d.setDate(d.getDate()-1);
+    var n = 0;
+    while (days[key(d)]) { n++; d.setDate(d.getDate()-1); }
+    return n;
+  }
+  function pagesRead(b){
+    return b.entries.reduce(function(s,e){ return s + e.pages; }, 0);
+  }
+  function isDone(b){ return pagesRead(b) >= b.total; }
+  function pagesLoggedToday(b){
+    var t = today();
+    for (var i = b.entries.length - 1; i >= 0; i--){
+      if (b.entries[i].date === t) return b.entries[i].pages;
+    }
+    return 0;
+  }
+  function activeDays(b){
+    var days = {};
+    b.entries.forEach(function(e){ if (e.pages > 0) days[e.date] = 1; });
+    return Object.keys(days).length;
+  }
+  function bookPace(b){
+    var n = activeDays(b);
+    return n ? pagesRead(b) / n : 0;
+  }
+  function estimateFinish(b){
+    var pace = bookPace(b);
+    var left = b.total - pagesRead(b);
+    if (!pace || left <= 0) return null;
+    var days = Math.ceil(left / pace);
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.getDate() + " " + MONTHS[d.getMonth()];
+  }
+  function booksThisYear(){
+    var y = String(new Date().getFullYear());
+    return state.books.filter(function(b){
+      return b.finished && b.finished.slice(0,4) === y;
+    }).length;
+  }
+
+  /* ── render ──────────────────────────── */
+  function render(){
+    var t = readToday(), goal = state.goal || 30;
+    document.getElementById("todayPages").textContent = t;
+    document.getElementById("goalPages").textContent = goal;
+    document.getElementById("todayMeter").style.width =
+      Math.min(100, goal ? (t/goal)*100 : 0) + "%";
+
+    var msg = document.getElementById("goalMsg");
+    if (t === 0) msg.textContent = "Open a book and begin.";
+    else if (t >= goal) msg.textContent = "The goal is met. Read on if it pleases you.";
+    else msg.textContent = (goal - t) + " pages to go.";
+
+    var yearGoal = state.yearGoal || 24;
+    var yCount = booksThisYear();
+    document.getElementById("yearCount").textContent = yCount;
+    document.getElementById("yearGoalNum").textContent = yearGoal;
+    document.getElementById("yearMeter").style.width =
+      Math.min(100, yearGoal ? (yCount/yearGoal)*100 : 0) + "%";
+
+    document.getElementById("statStreak").textContent = streak();
+    document.getElementById("statWeek").textContent = readWeek();
+    document.getElementById("statDone").textContent =
+      state.books.filter(isDone).length;
+
+    var shelf = document.getElementById("shelf");
+    var list = state.books.filter(function(b){
+      if (filter === "reading") return !isDone(b);
+      if (filter === "finished") return isDone(b);
+      return true;
+    });
+
+    var q = searchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter(function(b){
+        return b.title.toLowerCase().indexOf(q) > -1 ||
+               (b.author || "").toLowerCase().indexOf(q) > -1;
+      });
+    }
+
+    if (sortBy === "title") {
+      list.sort(function(a,b){ return a.title.localeCompare(b.title); });
+    } else if (sortBy === "author") {
+      list.sort(function(a,b){ return (a.author||"").localeCompare(b.author||""); });
+    } else if (sortBy === "progress") {
+      list.sort(function(a,b){ return (pagesRead(b)/b.total) - (pagesRead(a)/a.total); });
+    }
+    // "recent" needs no re-sort: state.books is already newest-first
+
+    shelf.innerHTML = "";
+
+    if (!list.length){
+      var e = document.createElement("div");
+      e.className = "empty";
+      if (q) {
+        e.innerHTML = '<p>No volumes match “' + esc(searchQuery.trim()) + '”.</p><span>Try another title or author</span>';
+      } else {
+        e.innerHTML = filter === "finished"
+          ? '<p>No finished volumes yet.</p><span>The first one is always the slowest</span>'
+          : '<p>The shelf stands empty.</p><span>Add a volume to begin the ledger</span>';
+      }
+      shelf.appendChild(e);
+      return;
+    }
+
+    list.forEach(function(b, i){
+      shelf.appendChild(card(b, i));
+    });
+  }
+
+  function card(b, i){
+    var read = pagesRead(b);
+    var pct = Math.min(100, Math.round((read / b.total) * 100));
+    var done = read >= b.total;
+    var left = Math.max(0, b.total - read);
+
+    var el = document.createElement("article");
+    el.className = "card" + (done ? " done" : "");
+    el.style.animationDelay = (i * 55) + "ms";
+
+    var marks = "";
+    var blotSVG = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<path d="M12 3.2c2.7 0 4.4 2.2 5.4 4.4 1 2.3 2.2 4.5.9 6.7-1.3 2.1-3.9 3.4-6.3 3.6-2.6.2-5.3-.8-6.6-3-1.2-2-.7-4.5.4-6.6C7 6.1 9.1 3.2 12 3.2z"/>' +
+      '<circle cx="18.3" cy="17.6" r="1.25"/>' +
+      '<circle cx="20.4" cy="20.3" r=".7"/>' +
+      '</svg>';
+    for (var s=1; s<=5; s++){
+      marks += '<button type="button" class="' + ((b.rating||0) >= s ? "on" : "") +
+               '" data-rate="' + s + '" aria-label="Rate ' + s + ' of 5 ink splashes" title="' + s + ' of 5">' + blotSVG + '</button>';
+    }
+
+    var ledger = b.entries.slice().reverse().map(function(e, idx){
+      return '<li><span>' + pretty(e.date) + '</span>' +
+             '<b>' + e.pages + ' pp</b>' +
+             '<button class="del" data-del="' + (b.entries.length-1-idx) + '" title="Remove entry">×</button></li>';
+    }).join("");
+
+    var loggedToday = pagesLoggedToday(b);
+    var finishEst = done ? null : estimateFinish(b);
+
+    el.innerHTML =
+      (done ? '<div class="seal">Finished</div>' : "") +
+      '<div class="spine"><i style="height:' + pct + '%"></i></div>' +
+      '<div>' +
+        '<h4>' + esc(b.title) + '</h4>' +
+        '<p class="byline">' + (b.author ? esc(b.author) : "Author unknown") + '</p>' +
+        '<div class="meter"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="count"><span><b>' + read + '</b> of ' + b.total + ' pages · ' + pct + '%</span>' +
+          '<span>' + (done ? "Read in full" : left + " remaining") + '</span></div>' +
+        (finishEst ? '<p class="pace">At this pace, finished around ' + finishEst + '</p>' : '') +
+        '<div class="log">' +
+          (done ? '' :
+            (loggedToday > 0 ? '<span class="logged-flag">✓ ' + loggedToday + ' pp logged today</span>' : '') +
+            '<input type="number" min="1" placeholder="pp" data-pages aria-label="Pages read today">' +
+            '<button class="btn" data-add type="button">Record pages</button>' +
+            '<span class="hint">' + (loggedToday > 0 ? "adds to today's total" : "for " + pretty(today())) + '</span>') +
+          '<span class="card-tools">' +
+            '<button class="icon" data-notes type="button">Notes &amp; verdict</button>' +
+            '<button class="icon" data-edit type="button">Edit</button>' +
+            '<button class="icon" data-remove type="button">Remove</button>' +
+          '</span>' +
+        '</div>' +
+        '<div class="notes' + (open[b.id] ? " open" : "") + '">' +
+          '<div class="notes-grid">' +
+            '<div>' +
+              '<p class="eyebrow">Notes &amp; review</p>' +
+              '<div class="parchment-wrap"><textarea data-note placeholder="Thoughts, quotations, quarrels with the author…">' + esc(b.notes || "") + '</textarea></div>' +
+              '<p class="eyebrow" style="margin:16px 0 0">Rating — ink splashes</p>' +
+              '<div class="verdict">' + marks + '</div>' +
+              '<p class="rate-readout">' + ((b.rating||0) > 0 ? (b.rating + " of 5") : "Not yet rated") + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<p class="eyebrow">Reading ledger</p>' +
+              (ledger ? '<ul class="ledger">' + ledger + '</ul>'
+                      : '<p class="ledger-empty">No pages recorded yet.</p>') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="edit-panel' + (editing[b.id] ? " open" : "") + '">' +
+          '<div class="row">' +
+            '<div class="field"><label for="et-' + b.id + '">Title</label>' +
+              '<input type="text" id="et-' + b.id + '" data-edit-title value="' + esc(b.title) + '"></div>' +
+            '<div class="field"><label for="ea-' + b.id + '">Author</label>' +
+              '<input type="text" id="ea-' + b.id + '" data-edit-author value="' + esc(b.author || "") + '"></div>' +
+            '<div class="field"><label for="ep-' + b.id + '">Pages</label>' +
+              '<input type="number" id="ep-' + b.id + '" min="1" data-edit-pages value="' + b.total + '"></div>' +
+          '</div>' +
+          '<div class="edit-actions">' +
+            '<button class="btn" data-edit-save type="button">Save changes</button>' +
+            '<button class="btn quiet" data-edit-cancel type="button">Cancel</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    /* — card behaviour — */
+    var notes = el.querySelector(".notes");
+    var editPanel = el.querySelector(".edit-panel");
+
+    el.querySelector("[data-notes]").addEventListener("click", function(){
+      open[b.id] = !open[b.id];
+      notes.classList.toggle("open", open[b.id]);
+    });
+
+    el.querySelector("[data-edit]").addEventListener("click", function(){
+      editing[b.id] = !editing[b.id];
+      editPanel.classList.toggle("open", editing[b.id]);
+      if (editing[b.id]) el.querySelector("[data-edit-title]").focus();
+    });
+
+    el.querySelector("[data-edit-cancel]").addEventListener("click", function(){
+      editing[b.id] = false;
+      editPanel.classList.remove("open");
+      render(); // discard any typed changes by rebuilding from saved state
+    });
+
+    el.querySelector("[data-edit-save]").addEventListener("click", function(){
+      var nt = el.querySelector("[data-edit-title]").value.trim();
+      var na = el.querySelector("[data-edit-author]").value.trim();
+      var np = parseInt(el.querySelector("[data-edit-pages]").value, 10);
+      if (!nt){ toast("A volume needs a title."); return; }
+      if (!np || np < 1){ toast("How many pages does it run to?"); return; }
+      var alreadyRead = pagesRead(b);
+      if (np < alreadyRead){
+        toast("You've already logged " + alreadyRead + " pages — set the total to at least that.");
+        return;
+      }
+      b.title = nt; b.author = na; b.total = np;
+      if (pagesRead(b) >= b.total) { if (!b.finished) b.finished = today(); }
+      else { b.finished = null; }
+      editing[b.id] = false;
+      save(); render();
+      toast("Details updated.");
+    });
+
+    el.querySelector("[data-remove]").addEventListener("click", function(){
+      if (!confirm("Remove “" + b.title + "” from the shelf? Its notes go with it.")) return;
+      state.books = state.books.filter(function(x){ return x.id !== b.id; });
+      save(); render();
+      toast("Removed from the shelf.");
+    });
+
+    var input = el.querySelector("[data-pages]");
+    if (input){
+      var add = function(){
+        var n = parseInt(input.value, 10);
+        if (!n || n < 1){ input.focus(); toast("Enter how many pages you read."); return; }
+        var room = b.total - pagesRead(b);
+        if (n > room){ n = room; toast("Capped at " + room + " — that finishes the book."); }
+        var t = today(), last = b.entries[b.entries.length-1];
+        if (last && last.date === t) last.pages += n;
+        else b.entries.push({ date: t, pages: n });
+        if (pagesRead(b) >= b.total && !b.finished) {
+          b.finished = t;
+          toast("“" + b.title + "” — finished. Well done.");
+        }
+        save(); render();
+      };
+      el.querySelector("[data-add]").addEventListener("click", add);
+      input.addEventListener("keydown", function(ev){ if (ev.key === "Enter") add(); });
+    }
+
+    var note = el.querySelector("[data-note]");
+    note.addEventListener("input", function(){ b.notes = note.value; save(); });
+
+    var readout = el.querySelector(".rate-readout");
+    el.querySelectorAll("[data-rate]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var v = Number(btn.dataset.rate);
+        b.rating = (b.rating === v) ? 0 : v;
+        save();
+        el.querySelectorAll("[data-rate]").forEach(function(o){
+          o.classList.toggle("on", Number(o.dataset.rate) <= (b.rating||0));
+        });
+        readout.textContent = (b.rating > 0) ? (b.rating + " of 5") : "Not yet rated";
+      });
+    });
+
+    el.querySelectorAll("[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        b.entries.splice(Number(btn.dataset.del), 1);
+        if (pagesRead(b) < b.total) b.finished = null;
+        save(); render();
+      });
+    });
+
+    return el;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+    });
+  }
+
+  var toastTimer;
+  function toast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2800);
+  }
+
+  /* ── page wiring ─────────────────────── */
+  var form = document.getElementById("newBookForm");
+  document.getElementById("toggleForm").addEventListener("click", function(){
+    form.classList.toggle("open");
+    if (form.classList.contains("open")) document.getElementById("fTitle").focus();
+  });
+
+  function addBook(){
+    var title = document.getElementById("fTitle").value.trim();
+    var author = document.getElementById("fAuthor").value.trim();
+    var pages = parseInt(document.getElementById("fPages").value, 10);
+    if (!title){ toast("A volume needs a title."); return; }
+    if (!pages || pages < 1){ toast("How many pages does it run to?"); return; }
+
+    state.books.unshift({
+      id: "b" + Date.now(),
+      title: title, author: author, total: pages,
+      entries: [], notes: "", rating: 0,
+      added: today(), finished: null
+    });
+    document.getElementById("fTitle").value = "";
+    document.getElementById("fAuthor").value = "";
+    document.getElementById("fPages").value = "";
+    form.classList.remove("open");
+    filter = "reading";
+    syncFilters();
+    save(); render();
+    toast("“" + title + "” is on the shelf.");
+  }
+  document.getElementById("addBook").addEventListener("click", addBook);
+  form.addEventListener("keydown", function(e){ if (e.key === "Enter") addBook(); });
+
+  document.getElementById("editGoal").addEventListener("click", function(){
+    var v = prompt("Pages per day:", state.goal || 30);
+    if (v === null) return;
+    var n = parseInt(v, 10);
+    if (!n || n < 1){ toast("Give a number of pages, however modest."); return; }
+    state.goal = n; save(); render();
+  });
+
+  document.getElementById("editYearGoal").addEventListener("click", function(){
+    var v = prompt("Books to read this year:", state.yearGoal || 24);
+    if (v === null) return;
+    var n = parseInt(v, 10);
+    if (!n || n < 1){ toast("Give a number of books, however modest."); return; }
+    state.yearGoal = n; save(); render();
+  });
+
+  function syncFilters(){
+    document.querySelectorAll("#filters button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.dataset.filter === filter ? "true" : "false");
+    });
+  }
+  document.getElementById("filters").addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b) return;
+    filter = b.dataset.filter;
+    syncFilters(); render();
+  });
+
+  var searchTimer = null;
+  document.getElementById("shelfSearch").addEventListener("input", function(e){
+    var v = e.target.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function(){ searchQuery = v; render(); }, 150);
+  });
+
+  document.getElementById("shelfSort").addEventListener("change", function(e){
+    sortBy = e.target.value;
+    render();
+  });
+
+  document.getElementById("clearAll").addEventListener("click", function(){
+    if (!confirm("Clear every volume, note and page count? This cannot be undone.")) return;
+    state = { books: [], goal: state.goal || 30, yearGoal: state.yearGoal || 24 };
+    open = {};
+    save(); render();
+    toast("The library is empty again.");
+  });
+
+  document.getElementById("exportLib").addEventListener("click", function(){
+    var payload = JSON.stringify(state, null, 2);
+    var blob = new Blob([payload], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "inkwell-library-" + today() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    toast("Library exported.");
+  });
+
+  document.getElementById("importLib").addEventListener("click", function(){
+    document.getElementById("importFile").click();
+  });
+
+  document.getElementById("importFile").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    e.target.value = ""; // allow re-selecting the same file later
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      var data;
+      try { data = JSON.parse(ev.target.result); }
+      catch (err) { toast("Couldn't read that file — is it an Inkwell export?"); return; }
+      if (!data || !Array.isArray(data.books)) {
+        toast("That file doesn't look like an Inkwell backup.");
+        return;
+      }
+      var existingIds = {};
+      state.books.forEach(function(b){ existingIds[b.id] = true; });
+      var added = 0;
+      data.books.forEach(function(b){
+        if (b && b.id && !existingIds[b.id]) { state.books.push(b); added++; }
+      });
+      save(); render();
+      toast(added > 0
+        ? "Imported " + added + " volume" + (added === 1 ? "" : "s") + "."
+        : "Nothing new to import — already up to date.");
+    };
+    reader.readAsText(file);
+  });
+
+  load().then(render).catch(render);
+})();
+</script>
